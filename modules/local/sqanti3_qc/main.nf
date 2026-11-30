@@ -1,37 +1,18 @@
 /*
- * ============================================================================
- *  PROCESS: SQANTI3_QC (Long-Read Transcript Structural Classification & ORF)
- * ============================================================================
- *  Pipeline    : Krill Renew (Nanopore cDNA RNA-seq)
- *  Description : Classifies bambu-assembled isoforms against reference gene
- *                annotations into structural categories (FSM, ISM, NIC, NNC,
- *                etc.), evaluates splice junctions, predicts ORFs via TD2, and
- *                generates an interactive HTML QC report.
- *  Environment : Native execution on Rorqual HPC using a dedicated micromamba
- *                environment (`params.sqanti_env`) and SQANTI3 v6.0.2 source
- *                (`params.sqanti_dir`) — no containers required.
+ * Krill - SQANTI3_QC
+ *
+ *  Classifies bambu-assembled isoforms against reference gene annotations into structural categories (FSM, ISM, NIC, NNC, etc.), evaluates splice junctions, predicts ORFs via TD2, and generates an interactive HTML QC report.
  *
  *  Input:
- *    - path bambu_results   : Directory containing `extended_annotations.gtf`
- *                             and `counts_transcript.txt`
- *    - path reference_gtf   : Contig-matched reference GTF
- *    - path reference_fasta : Reference genome FASTA
+ *    - path bambu_results: Directory containing `extended_annotations.gtf` and `counts_transcript.txt`
+ *    - path reference_gtf: Contig-matched reference GTF
+ *    - path reference_fasta: Reference genome FASTA
  *
  *  Output (published to `03_sqanti3/sqanti3_results`):
- *    - bambu_sqanti3_classification.txt : Per-isoform structural & ORF table
- *    - bambu_sqanti3_junctions.txt      : Splice junction canonicality & QC
- *    - bambu_sqanti3_corrected.gtf/.faa : Corrected isoforms & predicted ORFs
- *    - bambu_sqanti3_*report*.html      : Interactive cohort QC summary report
- *
- *  Notes / Caveats:
- *    - Explicitly scrubs external `PYTHONPATH`/`R_LIBS_USER` and prepends
- *      `$SQANTI_ENV/lib` to `LD_LIBRARY_PATH` so SciPy and TD2 resolve the
- *      micromamba C++ runtime (`libstdc++.so.6`) rather than system libraries.
- *    - Strips column 2 (`GENEID`) and renames column 1 to `ID` in bambu's
- *      `counts_transcript.txt` to match SQANTI3's `--expression` matrix format.
- *    - Uses `--chunks 1` to avoid multi-chunk merge overhead within 64 GB RAM,
- *      and `--report html` to avoid headless R PDF font rendering failures.
- * ============================================================================
+ *    - bambu_sqanti3_classification.txt: Per-isoform structural & ORF table
+ *    - bambu_sqanti3_junctions.txt: Splice junction canonicality & QC
+ *    - bambu_sqanti3_corrected.gtf/.faa: Corrected isoforms & predicted ORFs
+ *    - bambu_sqanti3_*report*.html: Interactive cohort QC summary report
  */
 
 process SQANTI3_QC {

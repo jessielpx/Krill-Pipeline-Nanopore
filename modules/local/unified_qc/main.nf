@@ -1,14 +1,19 @@
 /*
- * Krill Renew - Unified Core QC
+ * Krill Renew - Unified_QC
  *
- * Combine:
- *   FASTQ read statistics
- *   samtools alignment QC
- *   bambu quantification QC
- *   SQANTI3 structural classification
+ * Aggregates per-sample read QC (FASTCAT), alignment metrics (samtools flagstat), isoform quantification QC (bambu), and transcript structural classifications (SQANTI3) into unified cohort-level summary tables and a plain-text QC report.
  *
- * Native execution on Rorqual.
- * No containers.
+ *  Input:
+ *    - path fastcat_stats_dirs, stageAs: 'fastcat/sample???/*': Per-sample `fastcat_stats` directories (staged into numbered subdirs to prevent filename collisions across up to 999 samples)
+ *    - path alignment_flagstats, stageAs: 'alignment/*': Per-sample `${sample}.flagstat.txt` files
+ *    - path bambu_results: Directory containing `bambu_sample_qc.tsv`
+ *    - path sqanti3_results: Directory containing `bambu_sqanti3_classification.txt`
+ *    - path qc_script: Python aggregation script
+ *
+ *  Output (published to `04_unified_qc`):
+ *    - sample_qc_summary.tsv: Merged per-sample read/align/quant metrics
+ *    - sqanti3_category_summary.tsv: Structural category breakdown (FSM/ISM/NIC/NNC)
+ *    - qc_summary.txt: Human-readable cohort QC executive summary
  */
 
 process UNIFIED_QC {
@@ -25,7 +30,7 @@ process UNIFIED_QC {
     input:
     // Each FASTCAT output directory has the same name.
     // Stage in separate subdirectories to avoid collisions.
-    path fastcat_stats_dirs, stageAs: 'fastcat/sample??/*'
+    path fastcat_stats_dirs, stageAs: 'fastcat/sample???/*'
 
     // Flagstat filenames contain unique sample IDs.
     path alignment_flagstats, stageAs: 'alignment/*'

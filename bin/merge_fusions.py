@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """
-Krill Renew 12 - JAFFAL fusion aggregation.
+Krill - JAFFAL fusion aggregation.
 
 Inputs:
   manifest TSV with sample, csv

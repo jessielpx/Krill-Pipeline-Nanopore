@@ -1,11 +1,20 @@
 /*
  * Krill Renew - Gene Expression Export
  *
- * Bambu gene counts
- * Bambu transcript-derived gene TPM
- * Ensembl gene ID -> gene symbol
+ * Converts cohort-level bambu gene and transcript count matrices into analysis-ready Ensembl ID (`ENSG`) and Gene Symbol tables (both raw counts and transcript-derived gene TPMs), alongside an ID mapping table and export QC summary.
  *
- * Independent of SQANTI3, DGE and DTU.
+ *  Input:
+ *    - path bambu_results: Directory containing `counts_gene.txt`, `counts_transcript.txt`, and `extended_annotations.gtf`
+ *    - path reference_gtf: Contig-matched reference GTF for ENSG -> Symbol mapping
+ *    - path export_script: Python formatting & TPM calculation script
+ *
+ *  Output (published to `02_gene_expression/gene_expression_results`):
+ *    - gene_counts_ENSG.tsv: Raw gene count matrix indexed by Ensembl ID
+ *    - gene_counts_symbols.tsv: Raw gene count matrix indexed by Gene Symbol
+ *    - gene_TPM_ENSG.tsv: Transcript-derived gene TPM matrix (Ensembl ID)
+ *    - gene_TPM_symbols.tsv: Transcript-derived gene TPM matrix (Gene Symbol)
+ *    - gene_id_mapping.tsv: ENSG-to-Gene-Symbol lookup & biotype table
+ *    - export_qc_summary.tsv: Summary of mapped IDs, novel genes, & matrix dims
  */
 
 process GENE_EXPRESSION_EXPORT {

@@ -1,6 +1,6 @@
-include { MSIGDB_PREPARE } from '../modules/local/msigdb_prepare/main'
 nextflow.enable.dsl = 2
 
+include { MSIGDB_PREPARE } from '../modules/local/msigdb_prepare/main'
 include { CORE } from '../subworkflows/core'
 include { PREPROCESSING } from '../subworkflows/preprocessing'
 include { GENE_EXPRESSION_EXPORT } from '../modules/local/gene_expression_export/main'
@@ -77,9 +77,40 @@ def buildRawSamplesChannel(
                 checkIfExists: true
             )
 
+            // Validate the FASTQ input directory.
+
             if (!readDir.isDirectory()) {
                 throw new IllegalArgumentException(
-                    "Invalid FASTQ directory: ${readDir}"
+                    "Invalid FASTQ directory for sample " +
+                    "${sample}: ${readDir}"
+                )
+            }
+
+            // Require at least one non-empty FASTQ file.
+            // FASTCAT reads files directly inside this directory.
+
+            def fastqExtensions = [
+                '.fastq.gz',
+                '.fq.gz',
+                '.fastq',
+                '.fq'
+            ]
+
+            def hasFastq = java.nio.file.Files.list(readDir)
+                .withCloseable { stream ->
+                    stream.anyMatch { path ->
+                        java.nio.file.Files.isRegularFile(path) &&
+                        java.nio.file.Files.size(path) > 0 &&
+                        fastqExtensions.any { ext ->
+                            path.fileName.toString().endsWith(ext)
+                        }
+                    }
+                }
+
+            if (!hasFastq) {
+                throw new IllegalArgumentException(
+                    "No non-empty FASTQ files found for " +
+                    "sample ${sample}: ${readDir}"
                 )
             }
 
@@ -95,7 +126,6 @@ def buildRawSamplesChannel(
 
             tuple(meta, readDir)
         }
-
         .toList()
         .flatMap { rows ->
 
@@ -146,7 +176,6 @@ workflow KRILL_CORE {
     def runAll = params.stage == 'all'
     def fastq_input_dir = params.raw_fastq_dir ?: params.fastq_dir
 
-
     /*
      * 1. Validate configuration
      */
@@ -191,7 +220,6 @@ workflow KRILL_CORE {
         )
     }
 
-
     /*
      * 2. Load input files
      */
@@ -215,7 +243,6 @@ workflow KRILL_CORE {
         )
     )
 
-
     /*
      * 3. Parse samplesheet
      *
@@ -223,7 +250,7 @@ workflow KRILL_CORE {
      *   barcode, sample, alias, condition
      *
      * Optional:
-     *   run, subtype, patient
+     *   run, subtype, patient, fastq_path
      */
 
     samples_ch = buildRawSamplesChannel(
@@ -256,8 +283,6 @@ workflow KRILL_CORE {
         annotation_gtf_ch
     )
 
-
-
     /*
      * Optional gene expression export
      *
@@ -280,7 +305,6 @@ workflow KRILL_CORE {
                 )
             )
         )
-
     }
 
     /*
@@ -301,9 +325,7 @@ workflow KRILL_CORE {
                 )
             )
         )
-
     }
-
 
     /*
      * 6. Optional DTU
@@ -326,9 +348,7 @@ workflow KRILL_CORE {
                 )
             )
         )
-
     }
-
 
     /*
      * 7. Optional ISOFORM_USAGE
@@ -351,9 +371,7 @@ workflow KRILL_CORE {
                 )
             )
         )
-
     }
-
 
     /*
      * 8. Optional ISOFORM_STRUCTURE
@@ -385,20 +403,17 @@ workflow KRILL_CORE {
                 )
             )
         )
-
     }
-
-
 
     /*
      * 9. Optional functional consequences
      *
      * Depends on DTU, ISOFORM_USAGE,
-     * and ISOFORM_STRUCTURE.
+     * and ISOFORM_STRUCTURE_ALL.
      */
 
+    // 08_ALL: Bambu-wide structural annotation.
 
-    // 08_ALL: Bambu-wide structural annotation
     if (runAll || params.run_isoform_structure_all) {
 
         ISOFORM_STRUCTURE_ALL(
@@ -411,7 +426,6 @@ workflow KRILL_CORE {
                 )
             )
         )
-
     }
 
     if (runAll || params.run_functional_consequences) {
@@ -445,9 +459,7 @@ workflow KRILL_CORE {
                 )
             )
         )
-
     }
-
 
     /*
      * 10 - Preranked gene set enrichment
@@ -521,7 +533,6 @@ workflow KRILL_CORE {
         }
     }
 
-
     /*
      * 11 - Alternative splicing / junction usage
      *
@@ -582,8 +593,6 @@ workflow KRILL_CORE {
         )
     }
 
-
-
     /*
      * 12 - Long-read fusion detection
      *
@@ -641,16 +650,15 @@ workflow KRILL_CORE {
             )
         )
     }
-
 }
 
 workflow ALIGNMENT_MODE {
+
     def fastq_input_dir = params.raw_fastq_dir ?: params.fastq_dir
 
-
-    // ========================================================
-    // 1. Validate parameters
-    // ========================================================
+    /*
+     * 1. Validate parameters
+     */
 
     if (!params.samplesheet) {
         error "Missing --samplesheet"
@@ -668,9 +676,9 @@ workflow ALIGNMENT_MODE {
         error "Missing --outdir"
     }
 
-    // ========================================================
-    // 2. Reference inputs
-    // ========================================================
+    /*
+     * 2. Reference inputs
+     */
 
     reference_fasta_ch = Channel.value(
         file(
@@ -686,9 +694,9 @@ workflow ALIGNMENT_MODE {
         )
     )
 
-    // ========================================================
-    // 3. Read samplesheet
-    // ========================================================
+    /*
+     * 3. Read samplesheet
+     */
 
     samples_ch = buildRawSamplesChannel(
         params.samplesheet,
@@ -700,9 +708,9 @@ workflow ALIGNMENT_MODE {
     log.info "FASTQ root: ${fastq_input_dir}"
     log.info "Output: ${params.outdir}"
 
-    // ========================================================
-    // 4. Run preprocessing and genome alignment
-    // ========================================================
+    /*
+     * 4. Run preprocessing and genome alignment
+     */
 
     PREPROCESSING(
         samples_ch,
@@ -710,13 +718,10 @@ workflow ALIGNMENT_MODE {
         annotation_gtf_ch
     )
 
-    // ========================================================
-    // 5. Pipeline scope
-    // ========================================================
-
     /*
-     * PREPROCESSING includes:
+     * 5. Pipeline scope
      *
+     * PREPROCESSING includes:
      * FASTCAT
      * BUILD_MINIMAP2_INDEX
      * PREPROCESS_ANNOTATION
@@ -724,7 +729,6 @@ workflow ALIGNMENT_MODE {
      * SAMTOOLS_INDEX
      *
      * The following are NOT run:
-     *
      * BAMBU_JOINT
      * SQANTI3_QC
      * UNIFIED_QC

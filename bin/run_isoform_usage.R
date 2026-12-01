@@ -120,11 +120,31 @@ if (!length(samp)) {
 # 2. Read metadata
 # ============================================================
 
-meta <- read.delim(
+
+# Read samplesheet with automatic CSV/TSV detection.
+
+first_line <- readLines(
     metadata_file,
-    check.names = FALSE,
-    stringsAsFactors = FALSE
+    n = 1L,
+    warn = FALSE
 )
+
+separator <- if (grepl("\t", first_line, fixed = TRUE)) {
+    "\t"
+} else {
+    ","
+}
+
+meta <- read.table(
+    metadata_file,
+    header = TRUE,
+    sep = separator,
+    check.names = FALSE,
+    stringsAsFactors = FALSE,
+    quote = "\"",
+    comment.char = ""
+)
+
 
 if (!all(c("sample", "condition") %in% names(meta))) {
     stop("Missing sample / condition columns")

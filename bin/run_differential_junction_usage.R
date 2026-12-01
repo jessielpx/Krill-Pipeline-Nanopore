@@ -321,11 +321,14 @@ if (
 
 storage.mode(count_matrix) <- "integer"
 
-# Require support in each comparison group.
-# At least two replicates per group.
-support <- rep(TRUE, nrow(junction))
+
+# Require sufficient junction support in at least one group.
+# Group-specific junctions must remain eligible for DJU.
+
+support <- rep(FALSE, nrow(junction))
 
 for (group in levels) {
+
     members <- which(
         samples$group == group
     )
@@ -336,11 +339,10 @@ for (group in levels) {
     )
 
     n_supported <- rowSums(
-        count_matrix[, members, drop=FALSE] >=
-            min_count
+        count_matrix[, members, drop = FALSE] >= min_count
     )
 
-    support <- support &
+    support <- support |
         (n_supported >= minimum)
 }
 

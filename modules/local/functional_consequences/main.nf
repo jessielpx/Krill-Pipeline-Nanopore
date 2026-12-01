@@ -1,19 +1,25 @@
 /*
- * Krill Renew - 09 FUNCTIONAL_CONSEQUENCES
+ * Krill Renew - FUNCTIONAL_CONSEQUENCES
  *
- * Inputs:
- *   ISOFORM_USAGE results
- *   ISOFORM_STRUCTURE_ALL results
- *   DTU results
- *   Samplesheet
- *   Reference GTF
+ * Integrates differential transcript usage (`06_dtu`), isoform fraction shifts (`07_isoform_usage`), and exon/CDS structure annotations (`08_isoform_structure_all`) to evaluate functional consequences of reciprocal isoform switches (CDS length shifts, UTR changes, coding-to-noncoding transitions, etc.).
+ * 
+ *  Input:
+ *    - path usage_results: Directory containing `isoform_usage_supported.tsv`
+ *    - path structure_results: Directory containing `isoform_structure_annotations.tsv`
+ *    - path dtu_results: Directory containing `dtu_gene_results.tsv`
+ *    - path samplesheet: Cohort metadata file (CSV or TSV)
+ *    - path reference_gtf: Contig-matched reference GTF
+ *    - path analysis_script: Python functional consequences script
  *
- * Output:
- *   all_isoform_pairs.tsv
- *   pair_qc_pass_pairs.tsv
- *   functional_qc_summary.tsv
+ *  Configurable Parameters:
+ *    - params.functional_min_reads: Minimum read support per isoform (default: 3)
+ *    - params.functional_min_supported_samples: Minimum supported samples floor (default: 2)
+ *    - params.functional_group_fraction: Group sample support fraction (default: 0.25)
  *
- * Native execution on Rorqual.
+ *  Output (published to `09_functional_consequences/functional_results`):
+ *    - all_isoform_pairs.tsv: All evaluated switching isoform pairs
+ *    - pair_qc_pass_pairs.tsv: High-confidence pairs passing support QC
+ *    - functional_qc_summary.tsv: Cohort-level pair & consequence summary
  */
 
 process FUNCTIONAL_CONSEQUENCES {
@@ -46,7 +52,9 @@ process FUNCTIONAL_CONSEQUENCES {
     module load StdEnv/2023
     module load python/3.11.5
 
-    unset PYTHONHOME PYTHONPATH
+    unset PYTHONHOME PYTHONPATH PYTHONUSERBASE
+    export PYTHONNOUSERSITE=1
+
     hash -r
 
     USAGE="!{usage_results}/isoform_usage_supported.tsv"
@@ -79,9 +87,9 @@ process FUNCTIONAL_CONSEQUENCES {
         --dtu "$DTU" \
         --reference-gtf "$REFERENCE" \
         --outdir functional_results \
-        --min-reads !{params.functional_min_reads ?: 3} \
-        --min-supported-samples !{params.functional_min_supported_samples ?: 2} \
-        --group-fraction !{params.functional_group_fraction ?: 0.25}
+        --min-reads !{params.functional_min_reads != null ? params.functional_min_reads : 3} \
+        --min-supported-samples !{params.functional_min_supported_samples != null ? params.functional_min_supported_samples : 2} \
+        --group-fraction !{params.functional_group_fraction != null ? params.functional_group_fraction : 0.25}
 
     test -s functional_results/all_isoform_pairs.tsv
 

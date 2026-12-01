@@ -40,7 +40,7 @@ ref_annotation: "/lustre09/project/6070433/shared/Peixi/references/Homo_sapiens.
 outdir: "/scratch/peixiliu/BCC_cohort91/results"
 
 # Optional: leave unset for flexible cohort size
-expected_samples: null
+expected_samples: 91
 
 # Statistical models
 dge_design: "~ condition"

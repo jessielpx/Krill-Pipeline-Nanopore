@@ -66,8 +66,6 @@ process MINIMAP2_ALIGN {
     samtools --version | head -n 1
 
     test -s "${reference_gtf}"
-    paftools.js gff2bed "${reference_gtf}" > junctions.bed
-    test -s junctions.bed
 
     # Splice-aware alignment for Nanopore cDNA.
     # -ub searches both orientations for canonical splice sites.
@@ -75,7 +73,6 @@ process MINIMAP2_ALIGN {
     minimap2 \\
         -ax splice \\
         -ub \\
-        --junc-bed junctions.bed \\
         -t 6 \\
         "${minimap_index}" \\
         "${reads}" \\

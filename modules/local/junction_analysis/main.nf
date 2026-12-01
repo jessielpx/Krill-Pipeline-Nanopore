@@ -178,6 +178,7 @@ process JUNCTION_DJU {
     export R_LIBS_USER="!{params.r_libs_user ?: ''}"
 
     export BIOCONDUCTOR_CONFIG_FILE="!{params.bioconductor_config_file ?: ''}"
+    export BIOCONDUCTOR_ONLINE_VERSION_DIAGNOSIS=FALSE
 
     if [[ -z "$R_LIBS_USER" ]]; then
         echo "ERROR: Set r_libs_user in params.yaml" >&2

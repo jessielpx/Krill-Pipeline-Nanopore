@@ -1,6 +1,6 @@
-include { MSIGDB_PREPARE } from '../modules/local/msigdb_prepare/main'
 nextflow.enable.dsl = 2
 
+include { MSIGDB_PREPARE } from '../modules/local/msigdb_prepare/main'
 include { DGE } from '../modules/local/dge/main'
 include { DTU } from '../modules/local/dtu/main'
 include { ISOFORM_USAGE } from '../modules/local/isoform_usage/main'
@@ -185,9 +185,15 @@ workflow FUNCTIONAL_MODE {
         "${dtu}/dtu_gene_results.tsv"
     ]
 
+    // Validate required input files.
+
     required_files.each { name ->
-        if (!file(name).exists())
-            error "Missing input: ${name}"
+
+        def target = file(name)
+
+        if (!target.isFile() || target.size() == 0) {
+            error "Missing or empty input: ${target}"
+        }
     }
 
     FUNCTIONAL_CONSEQUENCES(
@@ -223,19 +229,53 @@ workflow GSEA_MODE {
         checkIfExists: true
     )
 
-    if (!file("${dge}/dge_HR_vs_control.tsv").exists())
-        error "Missing DGE results"
+    // Validate DGE input.
+
+    def dge_file = file(
+        "${dge}/dge_HR_vs_control.tsv"
+    )
+
+    if (!dge_file.isFile() || dge_file.size() == 0) {
+        error "Missing or empty DGE results: ${dge_file}"
+    }
 
     def gsea_script = Channel.value(
         file("${projectDir}/bin/run_gsea.R",
              checkIfExists: true)
     )
 
-    MSIGDB_PREPARE(gsea_script)
+    // Use existing GMT files when configured.
 
-    GSEA(
-        Channel.value(dge),
-        MSIGDB_PREPARE.out.gmt_dir,
-        gsea_script
-    )
+    if (params.gsea_gmt_dir) {
+
+        def gmt = file(
+            params.gsea_gmt_dir,
+            checkIfExists: true
+        )
+
+        ['hallmark.gmt', 'reactome.gmt', 'go_bp.gmt'].each { name ->
+
+            def target = file("${gmt}/${name}")
+
+            if (!target.isFile() || target.size() == 0) {
+                error "Missing or empty GMT file: ${target}"
+            }
+        }
+
+        GSEA(
+            Channel.value(dge),
+            Channel.value(gmt),
+            gsea_script
+        )
+
+    } else {
+
+        MSIGDB_PREPARE(gsea_script)
+
+        GSEA(
+            Channel.value(dge),
+            MSIGDB_PREPARE.out.gmt_dir,
+            gsea_script
+        )
+    }
 }

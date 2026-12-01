@@ -3,7 +3,7 @@
 #SBATCH --job-name=krill_91_all
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
-#SBATCH --time=48:00:00
+#SBATCH --time=3-00:00:00
 #SBATCH --output=krill_91_%j.out
 #SBATCH --error=krill_91_%j.err
 #SBATCH --mail-type=ALL

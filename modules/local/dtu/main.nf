@@ -101,6 +101,8 @@ process DTU {
 
     export KRILL_DTU_GROUP_FRACTION='!{params.dtu_group_fraction != null ? params.dtu_group_fraction : 0.25}'
 
+    export KRILL_DTU_CORES='!{task.cpus}'
+
     echo "========================================"
     echo "Krill Renew - DTU"
     echo "Mode: $KRILL_DTU_MODE"

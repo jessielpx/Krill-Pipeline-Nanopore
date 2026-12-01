@@ -202,6 +202,32 @@ def main():
 
     print("Reference mappings:", len(symbols), flush=True)
 
+    # Validate reference gene-symbol mapping.
+    if not symbols:
+        fail(
+            "No gene-symbol mappings found in reference GTF. "
+            "Check whether gene features and gene_name attributes exist."
+        )
+
+    # Count Bambu genes matching reference symbols.
+    mapped_gene_count = sum(
+        1 for gene in gene_counts
+        if gene in symbols or gene.split(".")[0] in symbols
+    )
+
+    # Stop if no genes can be mapped.
+    if mapped_gene_count == 0:
+        fail(
+            "No Bambu gene IDs match the reference gene-symbol mapping. "
+            "Check reference annotation and gene ID compatibility."
+        )
+
+    print(
+        "Bambu genes with symbols:",
+        mapped_gene_count,
+        flush=True
+    )
+
     print("===== READING BAMBU TRANSCRIPT STRUCTURE =====",
           flush=True)
 

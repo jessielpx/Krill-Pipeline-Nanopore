@@ -1,8 +1,21 @@
 /*
- * Krill Renew 12 - Cohort fusion aggregation
+ * Krill - Cohort fusion aggregation
  *
- * One CSV per sample.
- * Does not mix samples from prior analyses.
+ * Aggregates per-sample `*.jaffa_results.csv` tables across the entire cohort, cross-references sample group metadata, and identifies supported and recurrent fusion events.
+ *  Input:
+ *    - path fusion_csvs: Staged per-sample `*.jaffa_results.csv` files
+ *    - path samplesheet: Cohort metadata file (CSV or TSV)
+ *    - path merge_script: Python cohort fusion aggregation script
+ *
+ *  Configurable Parameters:
+ *    - params.fusion_min_spanning_reads: Minimum spanning reads per fusion call (default: 2)
+ *    - params.fusion_min_recurrent_samples: Minimum samples sharing a fusion to flag recurrence (default: 2)
+ *
+ *  Output (published to `12_fusion_detection/cohort/fusion_results`):
+ *    - all_fusions.tsv: Unfiltered cohort-wide fusion call table
+ *    - filtered_fusions.tsv: Calls passing spanning-read & confidence rules
+ *    - recurrent_fusions.tsv: Gene fusions recurring across >= N samples
+ *    - fusion_qc.tsv: Per-group & cohort fusion detection summary QC
  */
 
 process FUSION_MERGE {
@@ -32,8 +45,25 @@ process FUSION_MERGE {
     module load StdEnv/2023
     module load python/3.11.5
 
-    unset PYTHONHOME PYTHONPATH
+    unset PYTHONHOME PYTHONPATH PYTHONUSERBASE
+    export PYTHONNOUSERSITE=1
+
     hash -r
+
+    # Validate required input files.
+
+    SAMPLESHEET="!{samplesheet}"
+    SCRIPT="!{merge_script}"
+
+    for required in \
+        "$SAMPLESHEET" \
+        "$SCRIPT"
+    do
+        test -s "$required" || {
+            echo "ERROR: Missing or empty input: $required" >&2
+            exit 1
+        }
+    done
 
     # JAFFAL outputs have unique names:
     # sample14.jaffa_results.csv, etc.
@@ -76,9 +106,9 @@ with open("fusion_manifest.tsv", "w", newline="") as out:
 print("JAFFAL inputs:", len(files))
 PY
 
-    python3 "!{merge_script}" \
+    python3 "$SCRIPT" \
         --manifest fusion_manifest.tsv \
-        --samplesheet "!{samplesheet}" \
+        --samplesheet "$SAMPLESHEET" \
         --outdir fusion_results \
         --min-spanning-reads !{params.fusion_min_spanning_reads != null ? params.fusion_min_spanning_reads : 2} \
         --min-recurrent-samples !{params.fusion_min_recurrent_samples != null ? params.fusion_min_recurrent_samples : 2}

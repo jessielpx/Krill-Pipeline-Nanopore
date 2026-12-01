@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 
-# Krill Renew 11 - Differential Junction Usage
+# Krill - Differential Junction Usage
 # Exploratory DRIMSeq-based analysis of annotated junctions.
 #
 # Arguments:
@@ -135,14 +135,38 @@ names(samples)[
     names(samples) == "sample"
 ] <- "sample_id"
 
+# Clean and validate metadata covariates.
+
 for (name in names(samples)) {
-    if (
-        name != "sample_id" &&
-        is.character(samples[[name]])
-    ) {
-        samples[[name]] <- factor(
-            samples[[name]]
-        )
+
+    if (name == "sample_id") {
+        next
+    }
+
+    if (is.character(samples[[name]])) {
+
+        values <- trimws(samples[[name]])
+
+        if (
+            anyNA(values) ||
+            any(!nzchar(values))
+        ) {
+            stop(
+                "Missing or blank values in metadata column: ",
+                name
+            )
+        }
+
+        samples[[name]] <- factor(values)
+
+    } else {
+
+        if (anyNA(samples[[name]])) {
+            stop(
+                "Missing values in metadata column: ",
+                name
+            )
+        }
     }
 }
 
@@ -160,6 +184,15 @@ design <- model.matrix(
     design_formula,
     data=samples
 )
+
+# Ensure all samples are retained in the design matrix.
+
+if (nrow(design) != nrow(samples)) {
+    stop(
+        "Design matrix sample count does not match metadata. ",
+        "Check missing covariate values."
+    )
+}
 
 if (qr(design)$rank != ncol(design)) {
     stop(
@@ -202,10 +235,23 @@ if (!all(required %in% names(junction))) {
     stop("Missing junction matrix columns")
 }
 
+# Validate exact sample matching between metadata and counts.
+
 sample_ids <- as.character(samples$sample_id)
 
-if (!all(sample_ids %in% names(junction))) {
-    stop("Missing sample columns in junction matrix")
+matrix_sample_ids <- setdiff(
+    names(junction),
+    required
+)
+
+if (!setequal(sample_ids, matrix_sample_ids)) {
+    stop(
+        "Sample mismatch between samplesheet and junction matrix. ",
+        "Missing in matrix: ",
+        paste(setdiff(sample_ids, matrix_sample_ids), collapse = ", "),
+        "; Extra in matrix: ",
+        paste(setdiff(matrix_sample_ids, sample_ids), collapse = ", ")
+    )
 }
 
 initial_n <- nrow(junction)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """
-Krill Renew 11 - Long-read splice junction quantification.
+Krill - Long-read splice junction quantification.
 
 Inputs:
   BAM manifest TSV: sample, bam
@@ -400,95 +400,131 @@ def main():
         args.reference_gtf
     )
 
-    annotation_rows = []
-    matrix_rows = []
+    # ============================================================
+    # Stream junction annotations and counts directly to TSV.
+    # ============================================================
 
-    for chrom, start, end in sorted(observed):
+    reference_known_count = 0
+    unique_gene_assigned_count = 0
+    unannotated_count = 0
 
-        junction_id = (
-            f"{chrom}:{start}-{end}"
+    count_columns = [
+        "junction_id",
+        "gene_id",
+        "reference_known"
+    ] + samples
+
+    annotation_columns = [
+        "junction_id",
+        "chrom",
+        "intron_start",
+        "intron_end",
+        "reference_known",
+        "gene_id",
+        "all_gene_ids",
+        "gene_names",
+        "reference_strands",
+        "n_reference_genes"
+    ]
+
+    counts_path = outdir / "junction_counts.tsv"
+    annotation_path = outdir / "junction_annotation.tsv"
+
+    with open(counts_path, "w", newline="") as counts_handle, \
+         open(annotation_path, "w", newline="") as annotation_handle:
+
+        counts_writer = csv.DictWriter(
+            counts_handle,
+            fieldnames=count_columns,
+            delimiter="\t"
         )
 
-        ref = reference.get(
-            (chrom, start, end)
+        annotation_writer = csv.DictWriter(
+            annotation_handle,
+            fieldnames=annotation_columns,
+            delimiter="\t"
         )
 
-        if ref:
+        counts_writer.writeheader()
+        annotation_writer.writeheader()
 
-            genes = sorted(ref["genes"])
-            gene_names = sorted(ref["names"])
-            strands = sorted(ref["strands"])
+        for chrom, start, end in sorted(observed):
 
-            known = "TRUE"
-
-            uniquely_assigned = (
-                len(genes) == 1
+            junction_id = (
+                f"{chrom}:{start}-{end}"
             )
 
-            gene_id = (
-                genes[0]
-                if uniquely_assigned else ""
+            ref = reference.get(
+                (chrom, start, end)
             )
 
-        else:
-            genes = []
-            gene_names = []
-            strands = []
-            known = "FALSE"
-            gene_id = ""
+            if ref:
 
-        annotation_rows.append({
-            "junction_id": junction_id,
-            "chrom": chrom,
-            "intron_start": start,
-            "intron_end": end,
-            "reference_known": known,
-            "gene_id": gene_id,
-            "all_gene_ids": ";".join(genes),
-            "gene_names": ";".join(gene_names),
-            "reference_strands": ";".join(strands),
-            "n_reference_genes": len(genes)
-        })
+                genes = sorted(ref["genes"])
+                gene_names = sorted(ref["names"])
+                strands = sorted(ref["strands"])
 
-        row = {
-            "junction_id": junction_id,
-            "gene_id": gene_id,
-            "reference_known": known
-        }
+                known = "TRUE"
 
-        for sample in samples:
-            row[sample] = all_counts[sample].get(
-                (chrom, start, end),
-                0
-            )
+                uniquely_assigned = (
+                    len(genes) == 1
+                )
 
-        matrix_rows.append(row)
+                gene_id = (
+                    genes[0]
+                    if uniquely_assigned else ""
+                )
 
-    write_tsv(
-        outdir / "junction_counts.tsv",
-        [
-            "junction_id",
-            "gene_id",
-            "reference_known"
-        ] + samples,
-        matrix_rows
-    )
+                reference_known_count += 1
 
-    write_tsv(
-        outdir / "junction_annotation.tsv",
-        [
-            "junction_id",
-            "chrom",
-            "intron_start",
-            "intron_end",
-            "reference_known",
-            "gene_id",
-            "all_gene_ids",
-            "gene_names",
-            "reference_strands",
-            "n_reference_genes"
-        ],
-        annotation_rows
+                if gene_id:
+                    unique_gene_assigned_count += 1
+
+            else:
+
+                genes = []
+                gene_names = []
+                strands = []
+
+                known = "FALSE"
+                gene_id = ""
+
+                unannotated_count += 1
+
+            # Write junction annotation immediately.
+
+            annotation_writer.writerow({
+                "junction_id": junction_id,
+                "chrom": chrom,
+                "intron_start": start,
+                "intron_end": end,
+                "reference_known": known,
+                "gene_id": gene_id,
+                "all_gene_ids": ";".join(genes),
+                "gene_names": ";".join(gene_names),
+                "reference_strands": ";".join(strands),
+                "n_reference_genes": len(genes)
+            })
+
+            # Write sample-level junction counts immediately.
+
+            row = {
+                "junction_id": junction_id,
+                "gene_id": gene_id,
+                "reference_known": known
+            }
+
+            for sample in samples:
+                row[sample] = all_counts[sample].get(
+                    (chrom, start, end),
+                    0
+                )
+
+            counts_writer.writerow(row)
+
+    print(
+        "Junction count matrix and annotations written",
+        flush=True
     )
 
     qc_columns = [
@@ -507,29 +543,24 @@ def main():
         qc_rows
     )
 
+    # ============================================================
+    # Junction QC summary.
+    # ============================================================
+
     summary = [
         ("samples", len(samples)),
         ("observed_junctions", len(observed)),
         (
             "reference_known_junctions",
-            sum(
-                x["reference_known"] == "TRUE"
-                for x in annotation_rows
-            )
+            reference_known_count
         ),
         (
             "unique_gene_assigned_junctions",
-            sum(
-                bool(x["gene_id"])
-                for x in annotation_rows
-            )
+            unique_gene_assigned_count
         ),
         (
             "unannotated_junctions",
-            sum(
-                x["reference_known"] == "FALSE"
-                for x in annotation_rows
-            )
+            unannotated_count
         ),
     ]
 

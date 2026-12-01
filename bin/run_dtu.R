@@ -622,8 +622,21 @@ d <- DRIMSeq::dmDSdata(
 
 set.seed(42)
 
-bp <- BiocParallel::SerialParam()
+cores <- as.integer(Sys.getenv("KRILL_DTU_CORES", unset = "1"))
+if (is.na(cores) || cores < 1L) {
+    cores <- 1L
+}
 
+if (cores > 1L) {
+    bp <- BiocParallel::MulticoreParam(
+        workers = cores,
+        RNGseed = 42
+    )
+} else {
+    bp <- BiocParallel::SerialParam()
+}
+
+message("BiocParallel workers: ", cores)
 message("Estimating precision")
 
 d <- DRIMSeq::dmPrecision(

@@ -82,7 +82,7 @@ process GSEA {
     test -s "$GMT/go_bp.gmt"
     test -s "$SCRIPT"
 
-    Rscript "$SCRIPT" \
+    Rscript --vanilla "$SCRIPT" \
         --mode run \
         --dge "$DGE" \
         --gmt-dir "$GMT" \

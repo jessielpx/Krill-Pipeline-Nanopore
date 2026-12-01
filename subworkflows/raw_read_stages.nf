@@ -436,18 +436,15 @@ workflow KRILL_CORE {
     }
 
 
-
-
-
-
-
-
-
     /*
      * 10 - Preranked gene set enrichment
      *
      * Depends only on 05_DGE.
+     *
+     * Prefer locally cached MSigDB GMT files.
+     * Fall back to MSIGDB_PREPARE if no local directory is set.
      */
+
     if (runAll || params.run_gsea) {
 
         if (!runAll && !params.run_dge) {
@@ -457,19 +454,59 @@ workflow KRILL_CORE {
         }
 
         def gsea_script = Channel.value(
-            file("${projectDir}/bin/run_gsea.R",
-                 checkIfExists: true)
+            file(
+                "${projectDir}/bin/run_gsea.R",
+                checkIfExists: true
+            )
         )
 
-        MSIGDB_PREPARE(gsea_script)
+        /*
+         * Option A: Use existing local MSigDB GMT files.
+         */
 
-        GSEA(
-            DGE.out.results,
-            MSIGDB_PREPARE.out.gmt_dir,
-            gsea_script
-        )
+        if (params.gsea_gmt_dir) {
+
+            def gmt = file(
+                params.gsea_gmt_dir,
+                checkIfExists: true
+            )
+
+            // Validate all required GMT files.
+
+            [
+                'hallmark.gmt',
+                'reactome.gmt',
+                'go_bp.gmt'
+            ].each { name ->
+
+                def target = file("${gmt}/${name}")
+
+                if (!target.isFile() || target.size() == 0) {
+                    error "Missing or empty GMT file: ${target}"
+                }
+            }
+
+            GSEA(
+                DGE.out.results,
+                Channel.value(gmt),
+                gsea_script
+            )
+
+        } else {
+
+            /*
+             * Option B: Prepare MSigDB GMT files.
+             */
+
+            MSIGDB_PREPARE(gsea_script)
+
+            GSEA(
+                DGE.out.results,
+                MSIGDB_PREPARE.out.gmt_dir,
+                gsea_script
+            )
+        }
     }
-
 
 
     /*

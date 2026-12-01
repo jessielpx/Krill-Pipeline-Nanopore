@@ -1,9 +1,16 @@
 /*
- * Krill Renew - 08 ISOFORM_STRUCTURE_ALL
+ * Krill Renew - ISOFORM_STRUCTURE_ALL
  *
- * Annotation of all Bambu transcripts.
+ * Extracts and annotates exon-intron architecture, transcript lengths, and reference structural comparisons across all bambu-assembled isoforms (`extended_annotations.gtf`).
  *
- * No dependency on ISOFORM_USAGE or DTU.
+ *  Input:
+ *    - path bambu_results: Directory containing `extended_annotations.gtf`
+ *    - path reference_gtf: Contig-matched reference GTF
+ *    - path structure_script: Python transcript structure annotation script
+ *
+ *  Output (published to `08_isoform_structure_all/isoform_structure_results`):
+ *    - isoform_structure_annotations.tsv: Per-transcript exon/intron & structural feature annotation table
+ *    - isoform_structure_qc.tsv: Cohort transcript architecture QC
  */
 
 process ISOFORM_STRUCTURE_ALL {
@@ -33,7 +40,9 @@ process ISOFORM_STRUCTURE_ALL {
     module load StdEnv/2023
     module load python/3.11.5
 
-    unset PYTHONHOME PYTHONPATH
+    unset PYTHONHOME PYTHONPATH PYTHONUSERBASE
+    export PYTHONNOUSERSITE=1
+
     hash -r
 
     BAMBU_GTF="!{bambu_results}/extended_annotations.gtf"

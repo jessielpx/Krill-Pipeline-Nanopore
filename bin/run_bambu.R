@@ -158,7 +158,7 @@ se <- bambu::bambu(
     discovery = TRUE,
     quant = TRUE,
     ncore = workers,
-    stranded = FALSE，
+    stranded = FALSE,
     lowMemory = TRUE
 )
 

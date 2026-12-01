@@ -128,57 +128,90 @@ if (any(group_sizes < 2L)) {
     stop("At least two samples per group required")
 }
 
-# Preserve any additional samplesheet covariates.
-samples <- metadata
 
-names(samples)[
-    names(samples) == "sample"
-] <- "sample_id"
-
-# Clean and validate metadata covariates.
-
-for (name in names(samples)) {
-
-    if (name == "sample_id") {
-        next
-    }
-
-    if (is.character(samples[[name]])) {
-
-        values <- trimws(samples[[name]])
-
-        if (
-            anyNA(values) ||
-            any(!nzchar(values))
-        ) {
-            stop(
-                "Missing or blank values in metadata column: ",
-                name
-            )
-        }
-
-        samples[[name]] <- factor(values)
-
-    } else {
-
-        if (anyNA(samples[[name]])) {
-            stop(
-                "Missing values in metadata column: ",
-                name
-            )
-        }
-    }
-}
-
-samples$group <- metadata$group
-
-# Ensure control is the reference for condition.
-samples$condition <- factor(
-    metadata$condition,
-    levels=levels
-)
+# ============================================================
+# Prepare metadata for DRIMSeq.
+#
+# Only variables required by the statistical design
+# are validated and retained.
+#
+# Optional samplesheet columns with missing values
+# must not cause failures when they are not used.
+# ============================================================
 
 design_formula <- as.formula(design_text)
+
+design_variables <- all.vars(design_formula)
+
+if (!any(c("condition", "group") %in% design_variables)) {
+    stop("DJU design must include condition or group")
+}
+
+# Create the required DRIMSeq sample identifiers.
+
+samples <- data.frame(
+    sample_id = metadata$sample,
+    stringsAsFactors = FALSE
+)
+
+# Preserve the comparison group.
+
+samples$condition <- factor(
+    metadata$condition,
+    levels = levels
+)
+
+samples$group <- factor(
+    metadata$condition,
+    levels = levels
+)
+
+# Identify additional covariates used by the design.
+
+additional_variables <- setdiff(
+    design_variables,
+    c("condition", "group")
+)
+
+missing_variables <- setdiff(
+    additional_variables,
+    names(metadata)
+)
+
+if (length(missing_variables) > 0L) {
+    stop(
+        "Missing DJU design covariates: ",
+        paste(missing_variables, collapse = ", ")
+    )
+}
+
+# Validate only the covariates used by the model.
+
+for (name in additional_variables) {
+
+    values <- metadata[[name]]
+
+    if (is.character(values)) {
+
+        values <- trimws(values)
+
+        values[
+            is.na(values) | !nzchar(values)
+        ] <- NA_character_
+
+        values <- factor(values)
+    }
+
+    if (anyNA(values)) {
+        stop(
+            "Missing values in DJU design covariate: ",
+            name
+        )
+    }
+
+    samples[[name]] <- values
+}
+
 
 design <- model.matrix(
     design_formula,

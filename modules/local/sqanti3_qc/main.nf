@@ -108,7 +108,7 @@ process SQANTI3_QC {
         for (i = 3; i <= NF; i++) {
             printf "\t%s", $i
         }
-        printf "\n"
+        printf ""
     }' bambu_results/counts_transcript.txt > sqanti_expression.tsv
 
     test -s sqanti_expression.tsv

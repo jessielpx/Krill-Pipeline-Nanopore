@@ -1,4 +1,3 @@
-import os
 #!/usr/bin/env python3
 
 """
@@ -15,6 +14,7 @@ No third-party Python packages required.
 
 import argparse
 import csv
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -115,10 +115,10 @@ def collect_bambu_qc(directory):
         if sample in results:
             raise ValueError(f"Duplicate bambu sample: {sample}")
 
+        total_tx = row.get("total_transcripts") or row["reference_transcripts"]
+
         results[sample] = {
-            "total_transcript_features": int(
-                row["reference_transcripts"]
-            ),
+            "total_transcript_features": int(total_tx),
             "detected_transcripts": int(
                 row["detected_transcripts"]
             ),

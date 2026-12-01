@@ -18,7 +18,28 @@ module load nextflow/25.10.2
 
 unset PYTHONPATH PYTHONHOME PYTHONUSERBASE
 
+
 cd "$SLURM_SUBMIT_DIR"
+
+# Verify pipeline files before launching Nextflow.
+if [[ ! -f main.nf ]]; then
+    echo "ERROR: main.nf not found in $(pwd)" >&2
+    echo "Submit this script from the pipeline root directory." >&2
+    exit 1
+fi
+
+if [[ ! -f nextflow.config ]]; then
+    echo "ERROR: nextflow.config not found" >&2
+    exit 1
+fi
+
+if [[ ! -s params.local.yaml ]]; then
+    echo "ERROR: params.local.yaml not found or empty" >&2
+    exit 1
+fi
+
+echo "Pipeline directory: $(pwd)"
+echo "Configuration: params.local.yaml"
 
 export NXF_DISABLE_CHECK_LATEST=true
 export NXF_ANSI_LOG=false

@@ -63,7 +63,11 @@ process JAFFAL {
 
     BPIPE="$JAFFA_HOME/tools/bin/bpipe"
 
-    [[ "$SAMPLE" =~ ^[A-Za-z0-9_-]+$ ]] || {
+    # Match the sample ID validation used by upstream modules.
+
+    [[ "$SAMPLE" =~ ^[A-Za-z0-9._-]+$ ]] &&
+    [[ "$SAMPLE" != "." ]] &&
+    [[ "$SAMPLE" != ".." ]] || {
         echo "ERROR: Invalid sample ID: $SAMPLE" >&2
         exit 1
     }

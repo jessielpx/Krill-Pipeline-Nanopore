@@ -62,6 +62,7 @@ functional_group_fraction: 0.25
 # GSEA
 gsea_min_size: 10
 gsea_max_size: 500
+gsea_gmt_dir: "/scratch/peixiliu/BCC_cohort91/results/00_resources/msigdb_human_ensembl"
 
 # Fusion
 fusion_min_spanning_reads: 2

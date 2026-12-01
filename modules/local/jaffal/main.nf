@@ -1,18 +1,17 @@
 /*
- * Krill Renew 12 - JAFFAL
+ * Krill - JAFFAL
  *
- * Native execution on Rorqual.
+ * Detects candidate gene fusion transcripts from per-sample merged Nanopore cDNA FASTQ reads using JAFFAL (`bpipe`). Constructs an isolated task-local JAFFA runtime directory with symlinks to shared binaries and a locally patched `JAFFA_stages.groovy` pointing to the GENCODE49 reference.
  *
- * Each task creates an isolated JAFFA runtime:
- *   - original JAFFA installation remains unchanged
- *   - existing GENCODE49 reference is reused
- *   - JAFFA_stages.groovy is patched locally
+ *  Input:
+ *    - tuple val(meta), path(fastq): Sample metadata map (`meta.sample`) and merged sample FASTQ (`.fastq` / `.fastq.gz`)
  *
- * Input:
- *   tuple(meta, merged FASTQ)
+ *  Configurable Parameters:
+ *    - params.jaffal_home: Path to read-only JAFFA installation directory
+ *    - params.jaffal_ref_dir: Path to pre-indexed hg38 + GENCODE49 JAFFA ref
  *
- * Output:
- *   tuple(meta, sample.jaffa_results.csv)
+ *  Output (published to `12_fusion_detection/per_sample/${meta.sample}`):
+ *    - tuple val(meta), path("${meta.sample}.jaffa_results.csv") : Per-sample JAFFAL fusion calls (header-only CSV is valid when 0 fusions detected)
  */
 
 process JAFFAL {
@@ -45,7 +44,9 @@ process JAFFAL {
     module load minimap2
     module load samtools
 
-    unset PYTHONHOME PYTHONPATH
+    unset PYTHONHOME PYTHONPATH PYTHONUSERBASE
+    export PYTHONNOUSERSITE=1
+
     hash -r
 
     JAFFA_HOME="!{params.jaffal_home ?: ''}"
@@ -62,7 +63,7 @@ process JAFFAL {
 
     BPIPE="$JAFFA_HOME/tools/bin/bpipe"
 
-    [[ "$SAMPLE" =~ ^[A-Za-z0-9._-]+$ ]] || {
+    [[ "$SAMPLE" =~ ^[A-Za-z0-9_-]+$ ]] || {
         echo "ERROR: Invalid sample ID: $SAMPLE" >&2
         exit 1
     }

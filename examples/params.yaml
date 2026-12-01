@@ -69,7 +69,7 @@ fusion_min_recurrent_samples: 2
 
 # Additional analysis thresholds
 dge_min_count: 10
-dge_min_samples: null
+dge_min_samples: 5
 dtu_coverage_min: 10
 isoform_min_gene_counts: 10
 junction_min_mapq: 10

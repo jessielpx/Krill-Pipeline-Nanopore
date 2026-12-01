@@ -95,12 +95,25 @@ def buildRawSamplesChannel(
 
             tuple(meta, readDir)
         }
+
         .toList()
         .flatMap { rows ->
 
             if (rows.isEmpty()) {
                 throw new IllegalArgumentException(
                     "Samplesheet is empty"
+                )
+            }
+
+            // Validate the expected cohort size.
+
+            if (
+                params.expected_samples != null &&
+                rows.size() != (params.expected_samples as Integer)
+            ) {
+                error(
+                    "Expected ${params.expected_samples} samples, " +
+                    "found ${rows.size()}"
                 )
             }
 

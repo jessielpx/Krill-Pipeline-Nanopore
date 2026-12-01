@@ -216,7 +216,7 @@ workflow KRILL_CORE {
     samples_ch = buildRawSamplesChannel(
         params.samplesheet,
         fastq_input_dir,
-        false
+        runAll
     )
 
     /*
@@ -643,7 +643,7 @@ workflow ALIGNMENT_MODE {
     samples_ch = buildRawSamplesChannel(
         params.samplesheet,
         fastq_input_dir,
-        true
+        false
     )
 
     log.info "Krill Renew - Genome Alignment"

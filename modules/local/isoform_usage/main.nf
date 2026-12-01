@@ -1,29 +1,24 @@
 /*
- * ============================================================
- * Krill Renew - 07 ISOFORM_USAGE
+ * Krill Renew - ISOFORM_USAGE
  *
- * Per-sample isoform fractions and delta IF
+ * Computes per-sample transcript isoform fractions (IF) and group-level isoform usage shifts from unique transcript read counts (`uniqueCounts_transcript.txt`).
  *
- * Inputs:
- *   - Bambu uniqueCounts_transcript.txt
- *   - Samplesheet CSV / TSV
- *   - run_isoform_usage.R
+ *  Input:
+ *    - path bambu_results: Directory containing `uniqueCounts_transcript.txt`
+ *    - path samplesheet: Cohort metadata file (CSV or TSV) containing at least `sample` and `condition` (`HR` / `control`)
+ *    - path usage_script: Driver R script (`run_isoform_usage.R`)
  *
- * Modes:
- *   pilot  - original all-sample coverage filtering
- *   cohort - group-aware coverage filtering
+ *  Configurable Parameters:
+ *    - params.isoform_mode: "pilot" (all-sample coverage rule) or "cohort" (group-aware coverage rule; default: "pilot")
+ *    - params.isoform_min_gene_counts: Minimum gene coverage threshold (default: 10)
+ *    - params.isoform_group_fraction: Fraction of samples per group meeting coverage in `cohort` mode (default: 0.25)
  *
- * Optional Nextflow parameters:
- *   --isoform_mode pilot|cohort
- *   --isoform_min_gene_counts 10
- *   --isoform_group_fraction 0.25
- *
- * Output:
- *   07_isoform_usage/isoform_usage_results
- *
- * Native execution on Rorqual.
- * No containers.
- * ============================================================
+ *  Output (published to `07_isoform_usage/isoform_usage_results`):
+ *    - isoform_usage_supported.tsv: Per-transcript IFs, group means, & delta IF
+ *    - isoform_usage_gene_summary.tsv: Gene-level dominant isoform & max |delta IF|
+ *    - isoform_gene_coverage.tsv: Per-gene coverage & filtering status table
+ *    - isoform_usage_qc.tsv: Cohort filtering & QC summary metrics
+ *    - R_session_info.txt: Complete R environment provenance
  */
 
 process ISOFORM_USAGE {

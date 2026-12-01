@@ -1,11 +1,21 @@
 /*
- * Krill Renew 10 - GSEA
+ * Krill - GSEA (Gene Set Enrichment Analysis)
  *
- * DESeq2 Wald-statistic preranked fgsea.
- * Cached human MSigDB Ensembl GMT files.
+ * Performs preranked Gene Set Enrichment Analysis (`fgsea`) using DESeq2 Wald statistics (`stat`) from `05_dge` against locally cached human MSigDB Ensembl GMT collections (Hallmark, Reactome, and GO Biological Process).
  *
- * Independent of DTU, isoform usage and
- * functional consequences.
+ *  Input:
+ *    - path dge_results: Directory containing `dge_HR_vs_control.tsv`
+ *    - path gmt_dir: Directory containing `hallmark.gmt`, `reactome.gmt`, and `go_bp.gmt` (Ensembl `ENSG` gene ID format)
+ *    - path gsea_script : Driver R script (`run_gsea.R`)
+ *
+ *  Configurable Parameters:
+ *    - params.gsea_min_size: Minimum gene set size after intersecting with ranked genes (default: 10)
+ *    - params.gsea_max_size: Maximum gene set size after intersecting with ranked genes (default: 500)
+ *
+ *  Output (published to `10_gsea/gsea_results`):
+ *    - gsea_ranked_genes.tsv: Clean deduplicated Wald-statistic ranked gene list
+ *    - gsea_all_results.tsv: Combined enrichment results (NES, pval, padj, leadingEdge) across all GMT collections
+ *    - gsea_qc.tsv: Gene overlap & significant pathway summary QC
  */
 
 process GSEA {

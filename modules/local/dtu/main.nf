@@ -1,31 +1,29 @@
 /*
- * ============================================================
- * Krill Renew - 06 DTU
+ * Krill Renew - DTU (Differential Transcript Usage Analysis via DRIMSeq)
  *
- * Differential Transcript Usage using DRIMSeq
+ * Tests for differential isoform usage (transcript proportion shifts between HR and control) using Bioconductor `DRIMSeq` on unique transcript-level read counts (`uniqueCounts_transcript.txt`).
  *
  * Input:
- *   - Bambu uniqueCounts_transcript.txt
- *   - Samplesheet (CSV or TSV)
- *   - run_dtu.R
+ *    - path bambu_results: Directory containing `uniqueCounts_transcript.txt`
+ *    - path samplesheet: Cohort metadata file (CSV or TSV) containing at least `sample` and `condition` (`HR` / `control`)
+ *    - path dtu_script: Driver R script (`run_dtu.R`)
  *
- * Supported modes:
- *   pilot  - original Batch17-compatible filtering
- *   cohort - group-aware coverage filtering
+ *  Configurable Parameters (passed via `KRILL_DTU_*` environment variables):
+ *    - params.dtu_mode: "pilot" (Batch17-compatible) or "cohort" (group-aware coverage filtering; default: "pilot")
+ *    - params.dtu_design: GLM formula using `group` for condition (default: "~ group"; full cohort example: "~ run + subtype + group")
+ *    - params.dtu_coverage_min: Minimum total gene count threshold (default: 10)
+ *    - params.dtu_group_fraction: Fraction of samples per group meeting coverage in `cohort` mode (default: 0.25)
  *
- * Optional Nextflow parameters:
- *   --dtu_mode pilot|cohort
- *   --dtu_design "~ group"
- *   --dtu_coverage_min 10
- *   --dtu_group_fraction 0.25
- *
- * Metadata:
- *   Required: sample, condition
- *   Optional: run, subtype, patient, etc.
- *
- * Native execution on Rorqual.
- * No containers.
- * ============================================================
+ *  Output (published to `06_dtu/dtu_results`):
+ *    - dtu_gene_results.tsv: Gene-level DTU likelihood-ratio test results
+ *    - dtu_transcript_results.tsv: Transcript-level proportion & testing results
+ *    - dtu_filtered_counts.tsv: Post-filtering unique transcript count matrix
+ *    - dtu_gene_coverage_qc.tsv: Per-gene filtering & feature retention metrics
+ *    - dtu_input_qc.tsv: Input cohort & filtering summary
+ *    - dtu_design_matrix.tsv: Exact model matrix used by DRIMSeq
+ *    - dtu_samples.tsv: Normalized metadata table passed to DRIMSeq
+ *    - drimseq_fit.rds: Serialized `dmDSdata` / fitted DRIMSeq object
+ *    - R_session_info.txt: Complete R/Bioconductor provenance
  */
 
 process DTU {

@@ -49,7 +49,9 @@ process JUNCTION_EXTRACT {
     module load python/3.11.5
     module load samtools/1.20
 
-    unset PYTHONHOME PYTHONPATH
+    unset PYTHONHOME PYTHONPATH PYTHONUSERBASE
+    export PYTHONNOUSERSITE=1
+
     hash -r
 
     mkdir -p junction_results
@@ -213,7 +215,7 @@ process JUNCTION_DJU {
 
     test -s "$COUNTS"
 
-    Rscript "!{dju_script}" \
+    Rscript --vanilla "!{dju_script}" \
         "$COUNTS" \
         "!{samplesheet}" \
         dju_results

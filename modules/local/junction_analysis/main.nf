@@ -1,14 +1,23 @@
 /*
- * Krill Renew 11 - Junction extraction
+ * Krill - Junction extraction
  *
- * Inputs:
- *   List of sorted BAM files from CORE
- *   Cohort samplesheet
- *   Reference GTF
- *   Python extraction script
+ * Builds an exact BAM manifest matching the cohort samplesheet and extracts spliced intron junctions across all 91 sorted BAM files, annotating known vs. novel splice sites against the reference GTF.
  *
- * Only uses BAM files from the current workflow.
- * No reliance on previously published output files.
+*  Input:
+ *    - path bam_files: Staged per-sample `*.sorted.bam` files
+ *    - path samplesheet: Cohort metadata file (CSV or TSV)
+ *    - path reference_gtf: Contig-matched reference GTF
+ *    - path junction_script: Python splice junction extraction script
+ *
+ *  Configurable Parameters:
+ *    - params.junction_min_mapq: Minimum alignment MAPQ threshold (default: 10)
+ *    - params.junction_min_intron: Minimum spliced intron length in bp (default: 20)
+ *
+ *  Output (published to `11_alternative_splicing/junctions/junction_results`):
+ *    - junction_counts.tsv: Per-junction read support matrix across samples
+ *    - junction_annotation.tsv: Genomic coordinates, gene assignment, & novelty
+ *    - junction_sample_qc.tsv: Per-sample splice junction detection QC
+ *    - junction_qc_summary.tsv: Cohort-wide junction extraction summary
  */
 
 process JUNCTION_EXTRACT {

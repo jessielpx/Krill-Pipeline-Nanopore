@@ -145,17 +145,25 @@ workflow POST_BAMBU_MODE {
         checkIfExists: true
     )
 
+    // ========================================================
     // Validate completed Bambu outputs.
+    // ========================================================
+
     [
         'bambu_transcripts.rds',
         'extended_annotations.gtf',
         'counts_transcript.txt',
         'counts_gene.txt',
+        'uniqueCounts_transcript.txt',
         'sample_manifest.tsv'
     ].each { filename ->
 
-        if (!file("${params.bambu_dir}/${filename}").exists()) {
-            error "Missing Bambu output: ${filename}"
+        def target = file(
+            "${params.bambu_dir}/${filename}"
+        )
+
+        if (!target.isFile() || target.size() == 0) {
+            error "Missing or empty Bambu output: ${target}"
         }
     }
 

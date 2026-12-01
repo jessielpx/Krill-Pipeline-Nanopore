@@ -495,11 +495,16 @@ chunks <- split(
 summary <- do.call(
     rbind,
     lapply(chunks, function(z) {
-
-        j <- which.max(
-            abs(z$delta_IF)
-        )
-
+        valid <- which(is.finite(z$delta_IF))
+        if (!length(valid)) {
+            stop(
+                "No finite delta_IF for gene: ",
+                z$gene_id[1]
+            )
+        }
+        j <- valid[
+            which.max(abs(z$delta_IF[valid]))
+        ]
         data.frame(
             gene_id = z$gene_id[j],
             top_transcript = z$feature_id[j],

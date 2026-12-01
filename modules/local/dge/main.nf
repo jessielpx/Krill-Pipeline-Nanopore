@@ -1,31 +1,26 @@
 /*
- * ============================================================
- * Krill Renew - 05 DGE
+ * Krill Renew - DGE (Gene-Level Differential Expression Analysis via DESeq2)
  *
- * Gene-level differential expression using DESeq2
+ * Performs gene-level differential expression testing on cohort-wide bambu gene counts using Bioconductor `DESeq2`, supporting customizable multi-factor design formulas and low-count pre-filtering thresholds.
  *
- * Inputs:
- *   - Bambu counts_gene.txt
- *   - Samplesheet CSV
- *   - run_dge.R
+ * Input:
+ *    - path bambu_results: Directory containing `counts_gene.txt`
+ *    - path samplesheet: Cohort metadata CSV with sample IDs & covariates
+ *    - path dge_script: Driver R script (`run_dge.R`)
  *
- * Comparison:
- *   HR vs control
+ *  Configurable Parameters (passed via `KRILL_DGE_*` environment variables):
+ *    - params.dge_design: GLM formula (default: "~ condition"; for full 91-sample cohort use "~ run + subtype + condition")
+ *    - params.dge_min_count: Minimum read count threshold (default: 10)
+ *    - params.dge_min_samples: Minimum samples meeting count threshold (optional; defaults to smallest group size inside `run_dge.R`)
  *
- * Optional Nextflow parameters:
- *   --dge_design "~ condition"
- *   --dge_min_count 10
- *   --dge_min_samples 2
- *
- * Default design and filtering preserve the original
- * Batch17 pilot analysis.
- *
- * For full cohort:
- *   --dge_design "~ run + subtype + condition"
- *
- * Native execution on Rorqual.
- * No containers.
- * ============================================================
+ *  Output (published to `05_dge/dge_results`):
+ *    - dge_HR_vs_control.tsv: DESeq2 differential expression results table
+ *    - normalized_gene_counts.tsv: Size-factor normalized gene count matrix
+ *    - dge_sample_qc.tsv: Sample-level library size & dispersion QC
+ *    - dge_input_qc.tsv: Pre-filtering & sample matching summary
+ *    - dge_design_matrix.tsv: Exact model matrix used by DESeq2
+ *    - deseq2_dds.rds: Serialized `DESeqDataSet` object
+ *    - R_session_info.txt: Complete R/Bioconductor provenance
  */
 
 process DGE {

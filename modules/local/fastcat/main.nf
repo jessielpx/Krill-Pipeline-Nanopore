@@ -41,12 +41,26 @@ process FASTCAT {
 
     if (!(sample ==~ /[A-Za-z0-9._-]+/)) {error "Invalid sample ID: ${sample}"}
 
+
     """
     set -euo pipefail
 
+    # Load a consistent Python environment.
+    module --force purge
+    module load StdEnv/2023
+    module load python/3.11.5
+
+    unset PYTHONHOME PYTHONPATH PYTHONUSERBASE
+    export PYTHONNOUSERSITE=1
+
+    hash -r
+
+    # Validate Python before processing FASTQ files.
+    python3 -c 'import csv, gzip, re; print("Python environment OK")'
+
     mkdir -p merged_fastq fastcat_stats
 
-    env -u PYTHONPATH -u PYTHONHOME python3 - \\
+    python3 - \\
         "${sample}" "${read_dir}" <<'PY'
 
 import csv

@@ -37,6 +37,7 @@ nextflow.enable.dsl = 2
 // ==========================================
 
 params.stage = params.containsKey('stage') ? params.stage : 'core'
+params.stage = params.stage?.toString()?.trim()?.toLowerCase()
 params.read_type = params.containsKey('read_type') ? params.read_type : 'cdna'
 
 params.run_gene_expression_export = params.containsKey('run_gene_expression_export') ? params.run_gene_expression_export : false
